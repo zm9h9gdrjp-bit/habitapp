@@ -2,8 +2,9 @@
 const NAMES = ["Creatina", "Ler", "Esporte", "Água", "Comer", "Meditar"];
 const MAXG = 20;
 const P = (light, dark) => ({ light, dark });
-const GROUND = P("#045A7E", "#003A54"), WELL = P("#014867", "#012A3E"), INK = "#FFFFFF", GRAY = P("#FFFFFFC7", "#FFFFFFB8"), ACC = "#FED48C", MUTED = P("#FFFFFFBF", "#FFFFFF9E");
-const TRACK = { color: INK, opacity: 0.18 };
+// Black and white, with thin blue lines that glow a little.
+const GROUND = "#000000", WELL = "#1C1C1E", INK = "#FFFFFF", GRAY = "#FFFFFFA8", ACC = "#2EA8FF", MUTED = "#FFFFFF8C";
+const TRACK = { color: INK, opacity: 0.1 };
 
 // from start.js, as they are
 const DAY = 86400000;
@@ -48,8 +49,15 @@ const tally = x => x.c + "/" + x.goal;
 
 // Parts
 const check = (done, font) => Icon("check-circle", { font, style: "fill", color: ACC, hidden: !done, label: "Meta feita" });
-const pillar = (share, w, h, r) => ZStack({ align: "bottom", width: w, height: h, cornerRadius: r }, Rectangle({ fill: TRACK }), Rectangle({ fill: ACC, height: share * h, accentable: true }));
-const bar = (share, w, h) => ZStack({ align: "leading", width: w, height: h, clip: "capsule" }, Rectangle({ fill: TRACK }), Rectangle({ fill: ACC, width: share * w, accentable: true }));
+// A thin blue edge over a pale wider one: a soft neon line around each track.
+const pillar = (share, w, h, r) => ZStack({ align: "bottom", width: w, height: h },
+  RoundedRectangle({ radius: r, stroke: ACC, lineWidth: 5, opacity: 0.2 }),
+  ZStack({ align: "bottom", width: w, height: h, cornerRadius: r }, Rectangle({ fill: TRACK }), Rectangle({ fill: ACC, height: share * h, accentable: true })),
+  RoundedRectangle({ radius: r, stroke: ACC, lineWidth: 1.5 }));
+const bar = (share, w, h) => ZStack({ align: "leading", width: w, height: h },
+  Capsule({ stroke: ACC, lineWidth: 5, opacity: 0.2 }),
+  ZStack({ align: "leading", width: w, height: h, clip: "capsule" }, Rectangle({ fill: TRACK }), Rectangle({ fill: ACC, width: share * w, accentable: true })),
+  Capsule({ stroke: ACC, lineWidth: 1.5 }));
 const side = ctx => VStack({ spacing: 0, width: 32, maxHeight: "infinity", margin: { trailing: -4 } },
   round("pencil-simple", "Editar hábitos", "edit"), Spacer({ minLength: 8 }),
   round("arrow-bend-up-left", "Desfazer", "undo", null, { hidden: !ctx.state.undo.length }));
@@ -68,7 +76,7 @@ function smallView(ctx, hs) {
   const rowW = ctx.width - 80;
   const rows = hs.map(x => Button({ action: "tap", args: { i: x.i } }, VStack({ align: "leading", spacing: 4, width: rowW, height: 38, frameAlign: "leading" },
     HStack({ spacing: 4 }, second(x.n, 13, LEFT), check(x.done, 13)),
-    HStack({ spacing: 6 }, bar(x.share, rowW - 50, 6), t(tally(x), 15, "bold", { width: 44, frameAlign: "trailing", monospacedDigit: true, minScale: 0.7, contentTransition: "numericText" })))));
+    HStack({ spacing: 6 }, bar(x.share, rowW - 50, 8), t(tally(x), 15, "bold", { width: 44, frameAlign: "trailing", monospacedDigit: true, minScale: 0.7, contentTransition: "numericText" })))));
   return HStack({ spacing: 8, ...FULL }, VStack({ spacing: 4 }, rows), side(ctx));
 }
 
@@ -97,7 +105,7 @@ function bigView(ctx, hs, w, h, xl) {
 
 // Editing: tap the name to change the habit, - and + for the goal, the period button for day or week.
 function nameRow(x, w, wide) {
-  const name = (bw, caret) => Button({ action: "pick", args: { i: x.i, d: 1 } }, HStack({ spacing: 6, width: bw, height: 32, border: { color: { color: INK, opacity: 0.3 }, width: 1 }, cornerRadius: 10 },
+  const name = (bw, caret) => Button({ action: "pick", args: { i: x.i, d: 1 } }, HStack({ spacing: 6, width: bw, height: 32, border: { color: ACC, width: 1 }, cornerRadius: 10 },
     t(x.n, 15, "semibold"), caret ? Icon("caret-right", { font: 13, weight: "bold", color: GRAY }) : null));
   return wide ? HStack({ spacing: 8 }, round("caret-left", "Hábito " + (x.i + 1) + ", anterior da lista", "pick", { i: x.i, d: -1 }), name(w - 80, false), round("caret-right", "Hábito " + (x.i + 1) + ", próximo da lista", "pick", { i: x.i, d: 1 })) : name(w, true);
 }
@@ -164,7 +172,7 @@ widget = {
     else if (f === "extraWide") body = HStack({ spacing: 32, align: "top", ...FULL }, editing ? allEditor(ctx, hs, half, false) : bigView(ctx, hs, half, h, false),
       dotsBlock(ctx, hs, half, Math.floor((h - 46) / ((half - 16) / 21)), true));
     else body = editing ? allEditor(ctx, hs, w, f === "extraLarge") : bigView(ctx, hs, w, h, f === "extraLarge");
-    return VStack({ ...root, design: "rounded", spacing: 0 }, body);
+    return VStack({ ...root, spacing: 0 }, body);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
